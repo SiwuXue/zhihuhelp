@@ -192,20 +192,16 @@ export default () => {
     },
     asyncCheckLogin: async () => {
       console.log('check login')
+      // 通过 /api/v4/me 判断登录态: 已登录时返回当前用户信息(含 id), 未登录时返回 401(主进程兜底返回空数组)
       let res = await window.electronAPI['zhihu-http-get']({
-        url: 'https://www.zhihu.com/api/v4/members/s.invalid/answers',
+        url: 'https://www.zhihu.com/api/v4/me',
         params: {
-          include:
-            'data[*].is_normal,admin_closed_comment,reward_info,is_collapsed,annotation_action,annotation_detail,collapse_reason,collapsed_by,suggest_edit,comment_count,can_comment,content,editable_content,attachment,voteup_count,reshipment_settings,comment_permission,mark_infos,created_time,updated_time,review_info,excerpt,is_labeled,label_info,relationship.is_authorized,voting,is_author,is_thanked,is_nothelp,is_recognized;data[*].vessay_info;data[*].author.badge[?(type=best_answerer)].topics;data[*].author.vip_info;data[*].question.has_publishing_draft,relationship',
-          offset: 0,
-          limit: 20,
-          sort_by: 'created',
           // 避免请求被缓存住
           random: Math.floor(Math.random() * 100000),
         },
       })
       console.log('res => ', res)
-      if (res.data !== undefined) {
+      if (res?.id !== undefined) {
         return true
       } else {
         return false

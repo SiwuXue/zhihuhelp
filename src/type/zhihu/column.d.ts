@@ -21,6 +21,8 @@ export type Record = {
   url_token: 'kuangwan' | string
   id: 'kuangwan' | string
   articles_count: 371 | number
+  // 新版 v4 专栏接口返回的文章数字段(旧接口为 articles_count)
+  items_count?: 371 | number
   accept_submission: false | boolean
   title: '狂丸科学' | string
   url: 'https://zhuanlan.zhihu.com/kuangwan' | string

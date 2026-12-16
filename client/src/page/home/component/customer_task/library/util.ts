@@ -185,9 +185,14 @@ export default class Util {
                 id = rawId.split('/')?.[0] ?? ''
                 break
             case ConstTaskConfig.Const_Task_Type_专栏:
-                // https://zhuanlan.zhihu.com/advancing-react
-                rawId = rawContent.split('zhuanlan.zhihu.com/')?.[1] ?? ''
-                id = rawId.split('/')?.[0] ?? ''
+                if (rawContent.includes('www.zhihu.com/column/')) {
+                    // https://www.zhihu.com/column/c_1466363501304700928
+                    rawId = rawContent.split('www.zhihu.com/column/')?.[1] ?? ''
+                } else {
+                    // https://zhuanlan.zhihu.com/advancing-react
+                    rawId = rawContent.split('zhuanlan.zhihu.com/')?.[1] ?? ''
+                }
+                id = rawId.split(/[\/?#]/)?.[0] ?? ''
                 break
             case ConstTaskConfig.Const_Task_Type_文章:
                 // https://zhuanlan.zhihu.com/p/59993287
@@ -229,6 +234,9 @@ export default class Util {
         }
         if (rawInputText.includes('/collection/')) {
             return ConstTaskConfig.Const_Task_Type_收藏夹
+        }
+        if (rawInputText.includes('www.zhihu.com/column/')) {
+            return ConstTaskConfig.Const_Task_Type_专栏
         }
         if (rawInputText.includes('/zhuanlan.zhihu.com/p/')) {
             return ConstTaskConfig.Const_Task_Type_文章
