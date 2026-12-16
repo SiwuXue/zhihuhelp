@@ -13,7 +13,8 @@ class Topic extends Base {
     offset: number = 0,
     limit: number = 20,
   ): Promise<TypeAnswer.Record[]> {
-    const baseUrl = `https://www.zhihu.com/api/v4/topics/${topicId}/feeds/essence`
+    // 话题精华回答列表: www.zhihu.com 的 feeds/essence 接口已不可用(风控拦截), 需走 api.zhihu.com
+    const baseUrl = `https://api.zhihu.com/topics/${topicId}/feeds/essence`
     const config = {
       include: `data[?(target.type=topic_sticky_module)].target.data[?(target.type=answer)].target.content,relationship.is_authorized,is_author,voting,is_thanked,is_nothelp;data[?(target.type=topic_sticky_module)].target.data[?(target.type=answer)].target.is_normal,comment_count,voteup_count,content,relevant_info,excerpt.author.badge[?(type=best_answerer)].topics;data[?(target.type=topic_sticky_module)].target.data[?(target.type=article)].target.content,voteup_count,comment_count,voting,author.badge[?(type=best_answerer)].topics;data[?(target.type=topic_sticky_module)].target.data[?(target.type=people)].target.answer_count,articles_count,gender,follower_count,is_followed,is_following,badge[?(type=best_answerer)].topics;data[?(target.type=answer)].target.annotation_detail,content,hermes_label,is_labeled,relationship.is_authorized,is_author,voting,is_thanked,is_nothelp;data[?(target.type=answer)].target.author.badge[?(type=best_answerer)].topics;data[?(target.type=article)].target.annotation_detail,content,hermes_label,is_labeled,author.badge[?(type=best_answerer)].topics;data[?(target.type=question)].target.annotation_detail,comment_count;`,
       offset: offset,
