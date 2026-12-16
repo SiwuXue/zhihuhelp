@@ -31,6 +31,7 @@ import Util, { Type_Form_Config } from './library/util'
 import { useRef } from 'react'
 import * as Context from '~/src/page/home/resource/context'
 import * as Consts_Page from '~/src/resource/const/page'
+import { electronApi } from '~/src/library/electron'
 import * as Ahooks from 'ahooks'
 
 import './index.less'
@@ -77,7 +78,7 @@ export default () => {
     if (isIndependent) {
       // 独立输出: 为每个有效任务单独生成默认书名
       for (let { item, idx } of validTaskIndexList) {
-        const bufTitle = await window.electronAPI['get-task-default-title']({
+        const bufTitle = await electronApi.getTaskDefaultTitle({
           taskType: item.type,
           taskId: item.id,
         })
@@ -88,7 +89,7 @@ export default () => {
     // 合并输出: 所有任务聚合为单个书名
     let title = ''
     for (const config of legalTaskItemList) {
-      const bufTitle = await window.electronAPI['get-task-default-title']({
+      const bufTitle = await electronApi.getTaskDefaultTitle({
         taskType: config.type,
         taskId: config.id,
       })
@@ -144,7 +145,7 @@ export default () => {
 
   Ahooks.useMount(async () => {
     // 初始化时载入一次
-    let config = await window.electronAPI['get-common-config']().catch((err) => {
+    let config = await electronApi.getCommonConfig().catch((err) => {
       return { ...Const_Default_FormValue }
     })
     let initValue = Util.generateStatus(config)
@@ -185,7 +186,7 @@ export default () => {
       statusStore.loading.startTask = false
 
       // 直接派发任务即可
-      window.electronAPI['start-customer-task']({
+      electronApi.startCustomerTask({
         config: config,
       })
       setCurrentTab(Consts_Page.Const_Page_运行日志)
@@ -193,7 +194,7 @@ export default () => {
     asyncCheckLogin: async () => {
       console.log('check login')
       // 通过 /api/v4/me 判断登录态: 已登录时返回当前用户信息(含 id), 未登录时返回 401(主进程兜底返回空数组)
-      let res = await window.electronAPI['zhihu-http-get']({
+      let res = await electronApi.zhihuHttpGet({
         url: 'https://www.zhihu.com/api/v4/me',
         params: {
           // 避免请求被缓存住
@@ -490,7 +491,7 @@ export default () => {
             <Button
               htmlType="button"
               onClick={async () => {
-                await window.electronAPI['open-output-dir']()
+                await electronApi.openOutputDir()
               }}
             >
               打开电子书输出目录
@@ -520,14 +521,14 @@ export default () => {
                       key: '打开开发者工具',
                       label: '打开开发者工具',
                       onClick: async () => {
-                        await window.electronAPI['open-devtools']()
+                        await electronApi.openDevtools()
                       },
                     },
                     {
                       key: '打开js-rpc窗口の开发者工具',
                       label: '打开js-rpc窗口の开发者工具',
                       onClick: async () => {
-                        await window.electronAPI['open-js-rpc-window-devtools']()
+                        await electronApi.openJsRpcWindowDevtools()
                       },
                     },
                     {
@@ -535,7 +536,7 @@ export default () => {
                       label: '注销登录',
                       danger: true,
                       onClick: async () => {
-                        await window.electronAPI['clear-all-session-storage']()
+                        await electronApi.clearAllSessionStorage()
                         SimpleModal.warning({
                           title: '注销成功',
                           content: '请重新登录知乎账号',

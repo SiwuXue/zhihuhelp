@@ -1,6 +1,7 @@
 import { Modal, Typography, message } from 'antd'
 import { useEffect, useState } from 'react'
 import { ExclamationCircleFilled } from '@ant-design/icons'
+import { electronApi, hasElectronMethod } from '~/src/library/electron'
 
 import './index.less'
 
@@ -32,19 +33,19 @@ export default (props: { open: boolean; onClose: () => void }) => {
     if (open === false) {
       return
     }
-    window.electronAPI['get-app-version']().then((v: string) => {
+    electronApi.getAppVersion().then((v) => {
       setVersion(v)
     })
   }, [open])
 
   // 用系统默认浏览器打开外部链接
   let asyncOpenLink = async (uri: string) => {
-    if (typeof window.electronAPI['open-external'] !== 'function') {
+    if (hasElectronMethod('open-external') === false) {
       message.warning('当前应用是旧版本主进程, 请重启应用(npm run start)后使用该功能')
       return
     }
     try {
-      let success = await window.electronAPI['open-external']({ uri })
+      let success = await electronApi.openExternal({ uri })
       if (success === false) {
         message.error('无法打开链接, 请手动复制到浏览器')
       }

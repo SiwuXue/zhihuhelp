@@ -2,6 +2,7 @@ import { Button, Card, Checkbox, Col, InputNumber, message, Popconfirm, Row, Tag
 import { useState } from 'react'
 import * as Ahooks from 'ahooks'
 import dayjs from 'dayjs'
+import { electronApi, hasElectronMethod } from '~/src/library/electron'
 
 import About from '../about'
 
@@ -71,7 +72,7 @@ export default () => {
     getStorageSummary: async () => {
       setStatsLoading(true)
       try {
-        let res = await window.electronAPI['get-storage-summary']()
+        let res = await electronApi.getStorageSummary()
         setStorageSummary(res)
       } catch (e: any) {
         message.error(`获取数据占用失败:${e?.message ?? e}`)
@@ -81,7 +82,7 @@ export default () => {
     },
     refreshCleanStatus: async () => {
       try {
-        let res = await window.electronAPI['get-clean-status']()
+        let res = await electronApi.getCleanStatus()
         setCleanStatus(res)
       } catch (e: any) {
         message.error(`获取清理状态失败:${e?.message ?? e}`)
@@ -96,7 +97,7 @@ export default () => {
       async (next: { autoCleanEnabled: boolean; dbRetainDays: number; imgCacheRetainDays: number }) => {
         setSaveState('saving')
         try {
-          let setting = await window.electronAPI['save-clean-settings'](next)
+          let setting = await electronApi.saveCleanSettings(next)
           // 主进程会对非法值做归一化, 同步回表单
           setAutoCleanEnabled(setting.autoCleanEnabled)
           setDbRetainDays(setting.dbRetainDays)
@@ -128,16 +129,16 @@ export default () => {
       handleFunc.saveSetting.run({ autoCleanEnabled, dbRetainDays, imgCacheRetainDays: nextValue })
     },
     openDir: async (target: 'db' | 'media' | 'cache' | 'output') => {
-      if (typeof window.electronAPI['open-storage-dir'] !== 'function') {
+      if (hasElectronMethod('open-storage-dir') === false) {
         message.warning('当前应用是旧版本主进程, 请重启应用(npm run start)后使用该功能')
         return
       }
-      await window.electronAPI['open-storage-dir']({ target })
+      await electronApi.openStorageDir({ target })
     },
     runCleanNow: async () => {
       setCleaning(true)
       try {
-        let res = await window.electronAPI['run-clean-now']()
+        let res = await electronApi.runCleanNow()
         if (res.status === 'success') {
           message.success('清理完成')
           await handleFunc.refreshCleanStatus()
@@ -158,7 +159,7 @@ export default () => {
   // 初始化: 加载统计数据与清理状态, 并以已保存设置初始化表单
   Ahooks.useAsyncEffect(async () => {
     try {
-      let res = await window.electronAPI['get-clean-status']()
+      let res = await electronApi.getCleanStatus()
       setCleanStatus(res)
       setAutoCleanEnabled(res.setting.autoCleanEnabled)
       setDbRetainDays(res.setting.dbRetainDays)

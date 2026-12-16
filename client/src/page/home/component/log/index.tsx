@@ -2,6 +2,7 @@ import { Button, List, Typography, Card, Row, Divider, Space, Col, Checkbox, mes
 import { useState, useContext, useEffect } from 'react'
 import VirtualList from 'rc-virtual-list'
 import * as Ahooks from 'ahooks'
+import { electronApi, hasElectronMethod } from '~/src/library/electron'
 
 import './index.less'
 
@@ -19,7 +20,7 @@ export default () => {
   })
   const ContainerHeight = 768
   const asyncFetchLogList = async () => {
-    let content = await window.electronAPI['get-log-content']()
+    let content = await electronApi.getLogContent()
     // console.log('content', content)
     // 暴力避免content为空字符串
     if (typeof content?.split !== 'function') {
@@ -42,17 +43,17 @@ export default () => {
     }
   }
   const asyncClearLogList = async () => {
-    await window.electronAPI['clear-log-content']()
+    await electronApi.clearLogContent()
     await asyncFetchLogList()
   }
   // 每2秒同步任务执行状态(是否在跑/是否已暂停), 用于渲染暂停/继续按钮
   Ahooks.useInterval(async () => {
     try {
       // 防御: 前端热更新后主进程未重启时接口不存在, 跳过以避免报错
-      if (typeof window.electronAPI['get-task-status'] !== 'function') {
+      if (hasElectronMethod('get-task-status') === false) {
         return
       }
-      let status = await window.electronAPI['get-task-status']()
+      let status = await electronApi.getTaskStatus()
       setTaskStatus({ isRunning: status.isRunning === true, isPaused: status.isPaused === true })
     } catch (e) {
       // 状态获取失败不影响日志刷新
@@ -61,13 +62,11 @@ export default () => {
 
   // 暂停/继续任务
   const asyncTogglePause = async () => {
-    if (typeof window.electronAPI['pause-task'] !== 'function') {
+    if (hasElectronMethod('pause-task') === false) {
       message.warning('当前应用是旧版本主进程, 请等任务结束后重启应用(npm run start)再使用暂停功能')
       return
     }
-    let status = taskStatus.isPaused
-      ? await window.electronAPI['resume-task']()
-      : await window.electronAPI['pause-task']()
+    let status = taskStatus.isPaused ? await electronApi.resumeTask() : await electronApi.pauseTask()
     setTaskStatus((prev) => ({ ...prev, isPaused: status?.isPaused === true }))
   }
 
@@ -126,7 +125,7 @@ export default () => {
               type="primary"
               htmlType="button"
               onClick={async () => {
-                await window.electronAPI['open-output-dir']()
+                await electronApi.openOutputDir()
               }}
             >
               打开电子书输出目录

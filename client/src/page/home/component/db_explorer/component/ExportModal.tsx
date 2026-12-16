@@ -4,6 +4,7 @@ import { useSnapshot } from 'valtio'
 import dayjs from 'dayjs'
 import * as Consts from '../resource/const/index'
 import * as Types from '../resource/type/index'
+import { electronApi, hasElectronMethod } from '~/src/library/electron'
 
 type Props = {
     store: Types.Status,
@@ -29,8 +30,8 @@ export default (props: Props) => {
         if (snap.exportModalOpen) {
             setBookname(`知乎数据导出_${dayjs().format('YYYY-MM-DD_HHmm')}`)
             // 防御: 前端热更新后主进程未重启时接口不存在
-            if (typeof window.electronAPI['get-task-status'] === 'function') {
-                window.electronAPI['get-task-status']().then((status: { isRunning: boolean; isPaused: boolean }) => {
+            if (hasElectronMethod('get-task-status')) {
+                electronApi.getTaskStatus().then((status) => {
                     setIsPaused(status?.isPaused === true)
                 })
             }
@@ -39,14 +40,12 @@ export default (props: Props) => {
 
     // 暂停/继续导出任务
     let asyncTogglePause = async () => {
-        if (typeof window.electronAPI['pause-task'] !== 'function') {
+        if (hasElectronMethod('pause-task') === false) {
             message.warning('当前应用是旧版本主进程, 请等任务结束后重启应用(npm run start)再使用暂停功能')
             return
         }
         try {
-            let status = isPaused
-                ? await window.electronAPI['resume-task']()
-                : await window.electronAPI['pause-task']()
+            let status = isPaused ? await electronApi.resumeTask() : await electronApi.pauseTask()
             setIsPaused(status?.isPaused === true)
         } catch (e: any) {
             message.error(`操作失败:${e?.message ?? e}`)

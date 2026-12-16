@@ -6,6 +6,7 @@ import * as Ahooks from 'ahooks'
 
 import * as Consts from './resource/const/index'
 import * as Types from './resource/type/index'
+import { electronApi, hasElectronMethod } from '~/src/library/electron'
 import Toolbar from './component/Toolbar'
 import RecordTable from './component/RecordTable'
 import ExportModal from './component/ExportModal'
@@ -26,10 +27,10 @@ export default () => {
   // 订阅主进程任务进度推送, 导出中实时展示(最多保留 50 条)
   useEffect(() => {
     // 防御: 前端热更新后主进程未重启时, 旧preload未暴露该接口, 跳过订阅避免白屏
-    if (typeof window.electronAPI['on-task-progress'] !== 'function') {
+    if (hasElectronMethod('on-task-progress') === false) {
       return
     }
-    let unsubscribe = window.electronAPI['on-task-progress']((data: { message: string; timestamp: number }) => {
+    let unsubscribe = electronApi.onTaskProgress((data) => {
       if (store.exporting === false) {
         return
       }
@@ -40,13 +41,13 @@ export default () => {
 
   const handleRecordFunc = {
     getBaseInfo: async () => {
-      let summaryInfo = await window.electronAPI['get-db-summary-info']()
+      let summaryInfo = await electronApi.getDbSummaryInfo()
       store.baseInfo.count = summaryInfo
     },
     getRecordList: async () => {
       setIsLoading(true)
       try {
-        let res = await window.electronAPI['get-db-record-list']({
+        let res = await electronApi.getDbRecordList({
           pageNo: store.listQuery.pageNo,
           pageSize: store.listQuery.pageSize,
           recordType: store.listQuery.recordType,
@@ -89,7 +90,7 @@ export default () => {
           .map((item) => ({ recordType: item.recordType, recordId: item.recordId }))
       }
       // 未勾选时, 拉取当前筛选条件下的全部条目
-      let res = await window.electronAPI['get-db-record-list']({
+      let res = await electronApi.getDbRecordList({
         pageNo: 1,
         pageSize: Math.max(1, store.total),
         recordType: store.listQuery.recordType,
@@ -118,7 +119,7 @@ export default () => {
       store.exporting = true
       store.progressLog = []
       try {
-        let res: Types.Export_Res = await window.electronAPI['export-db-records']({
+        let res: Types.Export_Res = await electronApi.exportDbRecords({
           recordList: targetList,
           formats: [...store.exportFormats],
           bookname,
